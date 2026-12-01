@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macro Study Planner</title>
+<style>
+  :root {
+    --navy: #13294b;
+    --blue: #2f5d9e;
+    --light: #eef3fa;
+    --line: #d5deea;
+    --text: #1d2433;
+    --muted: #5b6577;
+    --green: #2e8b57;
+    --red: #c0392b;
+    --amber: #c98a00;
+    --class: #8e7cc3;
+    --lift: #e08e45;
+    --practice: #d1495b;
+    --game: #a12c3c;
+    --work: #6c8a3a;
+    --other: #7a8699;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: #f7f9fc;
+    line-height: 1.5;
+  }
+  header { background: var(--navy); color: white; padding: 1.25rem 1.5rem; }
+  header a { color: #cfe0ff; font-size: 0.9rem; text-decoration: none; }
+  header h1 { margin: 0.25rem 0 0; font-size: 1.6rem; }
+  header p { margin: 0.25rem 0 0; color: #cfe0ff; }
+  main { max-width: 980px; margin: 0 auto; padding: 1.5rem; }
+  .card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+  h2 { margin-top: 0; color: var(--navy); font-size: 1.2rem; }
+  h3 { color: var(--navy); font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
+  label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+  .hint { color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+  input[type="text"], input[type="date"], input[type="number"], input[type="time"], select {
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    background: white;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
+  .field { margin-bottom: 1rem; }
+  .days { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .days label, .daypick label {
+    font-weight: 400;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.25rem 0.65rem;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 0.3rem;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  .daypick { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .daypick label { padding: 0.15rem 0.45rem; font-size: 0.8rem; }
+  .daypick input { margin: 0; }
+
+  /* Weekly schedule editor */
+  .sched-row {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr 2.4fr 0.9fr 0.9fr 36px;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sched-head { font-size: 0.8rem; color: var(--muted); font-weight: 600; border-bottom: 2px solid var(--line); }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
+
+  .topic-row {
+    display: grid;
+    grid-template-columns: 1fr 170px 40px;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    align-items: center;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 1rem; }
+  .chip {
+    background: var(--light);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.25rem 0.7rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .chip:hover { background: #dde8f7; }
+  .chip.off { background: #fdecea; border-color: #f3c3bd; }
+  button {
+    font-family: inherit;
+    font-size: 1rem;
+    border: none;
+    border-radius: 8px;
+    padding: 0.6rem 1.1rem;
+    cursor: pointer;
+  }
+  .primary { background: var(--blue); color: white; font-weight: 600; }
+  .primary:hover { background: var(--navy); }
+  .secondary { background: var(--light); color: var(--navy); border: 1px solid var(--line); }
+  .small { font-size: 0.85rem; padding: 0.4rem 0.8rem; }
+  .icon { background: transparent; color: var(--red); font-size: 1.2rem; padding: 0.3rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .error { color: var(--red); font-weight: 600; margin-top: 0.75rem; }
+
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+  .stat { background: var(--light); border-radius: 10px; padding: 0.75rem; }
+  .stat .num { font-size: 1.4rem; font-weight: 700; color: var(--navy); }
+  .stat .lbl { font-size: 0.8rem; color: var(--muted); }
+  .banner { border-left: 4px solid var(--amber); background: #fff8e6; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; }
+  .banner.good { border-color: var(--green); background: #eaf6ef; }
+  .banner.bad { border-color: var(--red); background: #fdecea; }
+  .progress { height: 12px; background: var(--light); border-radius: 999px; overflow: hidden; margin: 0.5rem 0 1rem; }
+  .progress div { height: 100%; background: var(--green); width: 0; transition: width 0.3s; }
+
+  /* Week calendar */
+  .week-nav { display: flex; justify-content: space-between; align-items: center; margin: 1rem 0 0.5rem; }
+  .week-nav strong { color: var(--navy); }
+  .cal-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .cal { display: grid; grid-template-columns: 52px repeat(7, minmax(95px, 1fr)); min-width: 760px; }
+  .cal-head { background: var(--light); font-size: 0.8rem; font-weight: 700; color: var(--navy); text-align: center; padding: 0.4rem 0.2rem; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); }
+  .cal-head.today { background: var(--navy); color: white; }
+  .cal-head.test { background: var(--red); color: white; }
+  .cal-head.off { color: var(--muted); }
+  .cal-times { position: relative; }
+  .cal-times div { position: absolute; right: 6px; font-size: 0.7rem; color: var(--muted); transform: translateY(-50%); }
+  .cal-col { position: relative; border-left: 1px solid var(--line); }
+  .cal-col .hourline { position: absolute; left: 0; right: 0; border-top: 1px solid #eef1f6; }
+  .blk {
+    position: absolute; left: 3px; right: 3px;
+    border-radius: 6px;
+    padding: 2px 5px;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    overflow: hidden;
+    color: white;
+  }
+  .blk.busy { opacity: 0.85; }
+  .blk.study { background: var(--blue); cursor: pointer; border: 2px solid var(--navy); }
+  .blk.study.done { background: var(--green); border-color: #1f6b41; }
+  .blk.study.review { background: var(--amber); border-color: #8a5f00; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.8rem; color: var(--muted); margin: 0.5rem 0 1rem; }
+
+  /* List view */
+  .day { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 0.75rem; overflow: hidden; }
+  .day-head {
+    background: var(--light);
+    padding: 0.5rem 0.9rem;
+    font-weight: 700;
+    color: var(--navy);
+    display: flex; justify-content: space-between;
+  }
+  .day.today .day-head { background: var(--navy); color: white; }
+  .day.review .day-head { background: #fff1cc; }
+  .day.test .day-head { background: var(--red); color: white; }
+  .session {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.5rem 0.9rem;
+    border-top: 1px solid var(--line);
+    font-weight: 400;
+    margin: 0;
+  }
+  .session input { width: 18px; height: 18px; flex-shrink: 0; }
+  .session .time { font-weight: 700; color: var(--navy); white-space: nowrap; min-width: 125px; font-size: 0.9rem; }
+  .session.done .name { text-decoration: line-through; color: var(--muted); }
+  .session a { font-size: 0.85rem; color: var(--blue); white-space: nowrap; margin-left: auto; }
+  .empty { padding: 0.5rem 0.9rem; color: var(--muted); font-style: italic; border-top: 1px solid var(--line); }
+  .conf { font-size: 0.75rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--light); color: var(--muted); white-space: nowrap; }
+  .hidden { display: none !important; }
+
+  @media print {
+    header, #setup, .actions, .session a, .week-nav button { display: none !important; }
+    body { background: white; }
+    .card { border: none; }
+  }
+  @media (max-width: 720px) {
+    .sched-row { grid-template-columns: 1fr 1fr; }
+    .sched-row .daypick { grid-column: 1 / -1; }
+    .sched-head { display: none; }
+    .topic-row { grid-template-columns: 1fr 120px 36px; }
+    .session { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html">&larr; Home</a>
+  <h1>Macro Study Planner</h1>
+  <p>Built around class, lift, and practice. Study sessions go in the gaps.</p>
+</header>
+
+<main>
+  <section class="card" id="setup">
+    <h2>1. Your weekly schedule</h2>
+    <p class="hint">Everything you're already committed to each week. Study sessions will never be placed on top of these.</p>
+    <div class="sched-row sched-head">
+      <span>What</span><span>Type</span><span>Days</span><span>Start</span><span>End</span><span></span>
+    </div>
+    <div id="schedule"></div>
+    <div class="actions" style="margin:0.75rem 0 1.25rem">
+      <button class="secondary small" type="button" id="addBlock">+ Add to schedule</button>
+      <button class="secondary small" type="button" id="clearSched">Clear schedule</button>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="dayStart">Earliest I'll study</label>
+        <input type="time" id="dayStart" value="08:00">
+      </div>
+      <div class="field">
+        <label for="dayEnd">Latest I'll study until</label>
+        <input type="time" id="dayEnd" value="22:30">
+      </div>
+      <div class="field">
+        <label for="buffer">Travel time before/after things <span class="hint">(min)</span></label>
+        <input type="number" id="buffer" min="0" max="60" step="5" value="15">
+      </div>
+      <div class="field">
+        <label for="recovery">Recovery after practice/games <span class="hint">(eat, shower)</span></label>
+        <input type="number" id="recovery" min="0" max="180" step="15" value="45">
+      </div>
+    </div>
+
+    <h2>2. About the test</h2>
+    <p class="hint">No test coming up? Leave the date blank and you'll get a plan for the next 7 days.</p>
+    <div class="grid">
+      <div class="field">
+        <label for="testName">Test name</label>
+        <input type="text" id="testName" placeholder="Exam 2">
+      </div>
+      <div class="field">
+        <label for="testDate">Test date</label>
+        <input type="date" id="testDate">
+      </div>
+      <div class="field">
+        <label for="gradePct">Percent of final grade</label>
+        <input type="number" id="gradePct" min="1" max="100" placeholder="20">
+      </div>
+    </div>
+
+    <h2>3. How you want to study</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="hoursPerDay">Max study hours per day</label>
+        <input type="number" id="hoursPerDay" min="0.5" max="8" step="0.5" value="2">
+      </div>
+      <div class="field">
+        <label for="sessionLen">Session length</label>
+        <select id="sessionLen">
+          <option value="25">25 min</option>
+          <option value="30" selected>30 min</option>
+          <option value="45">45 min</option>
+          <option value="60">60 min</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="prefTime">Best time for me to study</label>
+        <select id="prefTime">
+          <option value="any">Whenever I'm free</option>
+          <option value="morning">Morning</option>
+          <option value="afternoon">Afternoon</option>
+          <option value="evening" selected>Evening</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="reviewDays">Review days before the test</label>
+        <select id="reviewDays">
+          <option value="0">None</option>
+          <option value="1" selected>1 day</option>
+          <option value="2">2 days</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Days I never study <span class="hint">(rest day)</span></label>
+      <div class="days" id="daysOff"></div>
+    </div>
+    <div class="field">
+      <label>Specific dates I can't study <span class="hint">(games, travel)</span></label>
+      <div class="actions">
+        <input type="date" id="offDateInput" style="max-width:200px">
+        <button class="secondary small" type="button" id="addOffDate">Add date</button>
+      </div>
+      <div class="chips" id="offDates"></div>
+    </div>
+
+    <h2>4. What's on the test</h2>
+    <p class="hint">Add each unit or topic and rate how confident you feel. Lower confidence gets more study time.</p>
+    <div class="chips" id="suggestions"></div>
+    <div id="topics"></div>
+    <div class="actions" style="margin-bottom:1rem">
+      <button class="secondary small" type="button" id="addTopic">+ Add topic</button>
+    </div>
+
+    <div class="actions">
+      <button class="primary" type="button" id="build">Build my plan</button>
+    </div>
+    <div class="error" id="error"></div>
+  </section>
+
+  <section class="card hidden" id="planCard">
+    <h2 id="planTitle">Your plan</h2>
+    <div class="summary" id="summary"></div>
+    <div class="banner" id="banner"></div>
+    <strong>Progress</strong> <span id="progressText" class="hint"></span>
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="actions">
+      <button class="secondary small" type="button" id="edit">Edit answers</button>
+      <button class="secondary small" type="button" onclick="window.print()">Print plan</button>
+      <button class="secondary small" type="button" id="reset">Start over</button>
+    </div>
+
+    <div class="week-nav">
+      <button class="secondary small" type="button" id="prevWeek">&larr; Prev</button>
+      <strong id="weekLabel"></strong>
+      <button class="secondary small" type="button" id="nextWeek">Next &rarr;</button>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="cal-wrap"><div class="cal" id="cal"></div></div>
+
+    <h3>Checklist</h3>
+    <div id="plan"></div>
+  </section>
+</main>
+
+<script>
+  // ================= Settings you can change =================
+  const PRACTICE_PAGE = "practice.html";   // where "Practice" links go
+  const BREAK_MIN = 10;                    // break between back-to-back study sessions
+  const TARGET_PER_PCT = 0.5;              // rough target: 0.5 study hours per percent of grade
+
+  // My weekly schedule (fills in the first time the page opens)
+  const DEFAULT_SCHEDULE = [
+    { label: "Class",       type: "class",    days: [1, 3, 5], start: "09:00", end: "10:00" },
+    { label: "Lift",        type: "lift",     days: [1, 3, 5], start: "10:15", end: "11:15" },
+    { label: "Practice",    type: "practice", days: [1, 3, 5], start: "11:30", end: "14:30" },
+    { label: "Night class", type: "class",    days: [3],       start: "16:40", end: "19:00" },
+    { label: "Class",       type: "class",    days: [2, 4],    start: "09:30", end: "10:45" },
+    { label: "Lift",        type: "lift",     days: [2, 4],    start: "11:15", end: "12:15" },
+    { label: "Practice",    type: "practice", days: [2, 4],    start: "12:45", end: "15:45" },
+    { label: "Evening class", type: "class",  days: [2, 4],    start: "17:05", end: "18:20" }
+  ];
+
+  const SUGGESTED_TOPICS = [
+    "Measuring GDP", "Unemployment", "Inflation and CPI", "Economic growth",
+    "Aggregate demand and supply", "Fiscal policy", "Money and banking",
+    "Monetary policy and the Fed", "International trade"
+  ];
+
+  const TYPES = {
+    class:    { name: "Class",    color: "var(--class)" },
+    lift:     { name: "Lift",     color: "var(--lift)" },
+    practice: { name: "Practice", color: "var(--practice)", recovery: true },
+    game:     { name: "Game",     color: "var(--game)", recovery: true },
+    work:     { name: "Work",     color: "var(--work)" },
+    other:    { name: "Other",    color: "var(--other)" }
+  };
+  const PREF_RANGES = { any: [0, 1440], morning: [360, 720], afternoon: [720, 1020], evening: [1020, 1440] };
+  const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // show Monday first
+  const CONF_LABELS = { 1: "1 - Lost", 2: "2 - Shaky", 3: "3 - Okay", 4: "4 - Good", 5: "5 - Solid" };
+  const PLAN_KEY = "macroPlanner.v2";
+  const FORM_KEY = "macroPlanner.form.v2";
+
+  // ================= Saving (browser storage can fail, so wrap it) =================
+  function save(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {} }
+  function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  function remove(key) { try { localStorage.removeItem(key); } catch (e) {} }
+
+  // ================= Date and time helpers =================
+  function parseDate(str) { const [y, m, d] = str.split("-").map(Number); return new Date(y, m - 1, d); }
+  function dateKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+  function todayDate() { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); }
+  function addDays(date, n) { const d = new Date(date); d.setDate(d.getDate() + n); return d; }
+  function sameDay(a, b) { return a.getTime() === b.getTime(); }
+  function niceDate(date) { return date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); }
+  function toMin(hhmm) { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; }
+  function fmtTime(min) {
+    const h = Math.floor(min / 60), m = min % 60;
+    const ampm = h >= 12 ? "PM" : "AM";
+    const h12 = ((h + 11) % 12) + 1;
+    return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+  }
+  function slug(text) { return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""); }
+  function esc(text) { const d = document.createElement("div"); d.textContent = text; return d.innerHTML; }
+
+  // ================= Weekly schedule editor =================
+  const schedEl = document.getElementById("schedule");
+  function addSchedRow(b = { label: "", type: "class", days: [], start: "", end: "" }) {
+    const row = document.createElement("div");
+    row.className = "sched-row";
+    const typeOpts = Object.entries(TYPES)
+      .map(([k, t]) => `<option value="${k}" ${k === b.type ? "selected" : ""}>${t.name}</option>`).join("");
+    const dayBoxes = DAY_ORDER
+      .map(i => `<label><input type="checkbox" value="${i}" ${b.days.includes(i) ? "checked" : ""}>${DAY_NAMES[i]}</label>`).join("");
+    row.innerHTML = `
+      <input type="text" class="s-label" placeholder="e.g. Practice" aria-label="What">
+      <select class="s-type" aria-label="Type">${typeOpts}</select>
+      <div class="daypick">${dayBoxes}</div>
+      <input type="time" class="s-start" aria-label="Start">
+      <input type="time" class="s-end" aria-label="End">
+      <button type="button" class="icon" title="Remove" aria-label="Remove">&times;</button>`;
+    row.querySelector(".s-label").value = b.label;
+    row.querySelector(".s-start").value = b.start;
+    row.querySelector(".s-end").value = b.end;
+    row.querySelector(".icon").addEventListener("click", () => row.remove());
+    schedEl.appendChild(row);
+  }
+  function readSchedule() {
+    return [...schedEl.querySelectorAll(".sched-row")].map(r => ({
+      label: r.querySelector(".s-label").value.trim() || TYPES[r.querySelector(".s-type").value].name,
+      type: r.querySelector(".s-type").value,
+      days: [...r.querySelectorAll(".daypick input:checked")].map(i => parseInt(i.value, 10)),
+      start: r.querySelector(".s-start").value,
+      end: r.querySelector(".s-end").value
+    })).filter(b => b.days.length && b.start && b.end && toMin(b.end) > toMin(b.start));
+  }
+  document.getElementById("addBlock").addEventListener("click", () => addSchedRow());
+  document.getElementById("clearSched").addEventListener("click", () => { schedEl.innerHTML = ""; addSchedRow(); });
+
+  // ================= Other form parts =================
+  const daysOffEl = document.getElementById("daysOff");
+  DAY_ORDER.forEach(i => {
+    const lbl = document.createElement("label");
+    lbl.innerHTML = `<input type="checkbox" value="${i}"> ${DAY_NAMES[i]}`;
+    daysOffEl.appendChild(lbl);
+  });
+
+  let offDates = [];
+  const offDatesEl = document.getElementById("offDates");
+  function renderOffDates() {
+    offDatesEl.innerHTML = "";
+    offDates.sort().forEach(k => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip off";
+      chip.title = "Remove";
+      chip.textContent = niceDate(parseDate(k)) + "  ×";
+      chip.addEventListener("click", () => { offDates = offDates.filter(x => x !== k); renderOffDates(); });
+      offDatesEl.appendChild(chip);
+    });
+  }
+  document.getElementById("addOffDate").addEventListener("click", () => {
+    const v = document.getElementById("offDateInput").value;
+    if (v && !offDates.includes(v)) { offDates.push(v); renderOffDates(); }
+    document.getElementById("offDateInput").value = "";
+  });
+
+  const topicsEl = document.getElementById("topics");
+  function addTopicRow(name = "", conf = 3) {
+    const row = document.createElement("div");
+    row.className = "topic-row";
+    const options = [1, 2, 3, 4, 5]
+      .map(n => `<option value="${n}" ${n === conf ? "selected" : ""}>${CONF_LABELS[n]}</option>`).join("");
+    row.innerHTML = `
+      <input type="text" class="t-name" placeholder="Topic or chapter" aria-label="Topic">
+      <select class="t-conf" aria-label="Confidence">${options}</select>
+      <button type="button" class="icon" title="Remove" aria-label="Remove topic">&times;</button>`;
+    row.querySelector(".t-name").value = name;
+    row.querySelector(".icon").addEventListener("click", () => row.remove());
+    topicsEl.appendChild(row);
+  }
+  const suggestionsEl = document.getElementById("suggestions");
+  SUGGESTED_TOPICS.forEach(t => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = "+ " + t;
+    chip.addEventListener("click", () => {
+      const inputs = [...topicsEl.querySelectorAll(".t-name")];
+      if (inputs.some(i => i.value.trim().toLowerCase() === t.toLowerCase())) return;
+      const empty = inputs.find(i => !i.value.trim());
+      if (empty) empty.value = t; else addTopicRow(t);
+    });
+    suggestionsEl.appendChild(chip);
+  });
+  document.getElementById("addTopic").addEventListener("click", () => addTopicRow());
+
+  const $ = id => document.getElementById(id);
+  function readForm() {
+    return {
+      schedule: readSchedule(),
+      dayStart: $("dayStart").value || "08:00",
+      dayEnd: $("dayEnd").value || "22:30",
+      buffer: parseInt($("buffer").value, 10) || 0,
+      recovery: parseInt($("recovery").value, 10) || 0,
+      testName: $("testName").value.trim(),
+      testDate: $("testDate").value,
+      gradePct: parseFloat($("gradePct").value),
+      hoursPerDay: parseFloat($("hoursPerDay").value),
+      sessionLen: parseInt($("sessionLen").value, 10),
+      prefTime: $("prefTime").value,
+      reviewDays: parseInt($("reviewDays").value, 10),
+      daysOff: [...daysOffEl.querySelectorAll("input:checked")].map(i => parseInt(i.value, 10)),
+      offDates: [...offDates],
+      topics: [...topicsEl.querySelectorAll(".topic-row")]
+        .map(r => ({ name: r.querySelector(".t-name").value.trim(), conf: parseInt(r.querySelector(".t-conf").value, 10) }))
+        .filter(t => t.name)
+    };
+  }
+  function fillForm(a) {
+    schedEl.innerHTML = "";
+    (a.schedule || DEFAULT_SCHEDULE).forEach(b => addSchedRow(b));
+    if (!schedEl.children.length) addSchedRow();
+    $("dayStart").value = a.dayStart || "08:00";
+    $("dayEnd").value = a.dayEnd || "22:30";
+    $("buffer").value = a.buffer ?? 15;
+    $("recovery").value = a.recovery ?? 45;
+    $("testName").value = a.testName || "";
+    $("testDate").value = a.testDate || "";
+    $("gradePct").value = (a.gradePct && !isNaN(a.gradePct)) ? a.gradePct : "";
+    $("hoursPerDay").value = a.hoursPerDay || 2;
+    $("sessionLen").value = a.sessionLen || 30;
+    $("prefTime").value = a.prefTime || "evening";
+    $("reviewDays").value = a.reviewDays ?? 1;
+    daysOffEl.querySelectorAll("input").forEach(i => { i.checked = (a.daysOff || []).includes(parseInt(i.value, 10)); });
+    offDates = [...(a.offDates || [])];
+    renderOffDates();
+    topicsEl.innerHTML = "";
+    (a.topics || []).forEach(t => addTopicRow(t.name, t.conf));
+    if (!a.topics || !a.topics.length) { addTopicRow(); addTopicRow(); }
+  }
+
+  function validate(a) {
+    if (a.testDate) {
+      if (parseDate(a.testDate) <= todayDate()) return "The test date needs to be after today.";
+      if (isNaN(a.gradePct) || a.gradePct <= 0 || a.gradePct > 100) return "Enter what percent of your grade the test is (1 to 100).";
+    }
+    if (isNaN(a.hoursPerDay) || a.hoursPerDay <= 0) return "Enter the most hours a day you want to study.";
+    if (toMin(a.dayEnd) <= toMin(a.dayStart)) return "Your latest study time has to be after your earliest.";
+    if (!a.topics.length) return "Add at least one topic.";
+    if (a.daysOff.length === 7) return "You marked every day as a rest day. Leave at least one open.";
+    return "";
+  }
+
+  // ================= Finding free time =================
+  // Busy blocks for one date, stretched by travel time and recovery
+  function busyFor(date, a) {
+    return a.schedule
+      .filter(b => b.days.includes(date.getDay()))
+      .map(b => ({
+        start: toMin(b.start) - a.buffer,
+        end: toMin(b.end) + a.buffer + (TYPES[b.type] && TYPES[b.type].recovery ? a.recovery : 0)
+      }));
+  }
+
+  // Study slots that fit around the schedule on one date
+  function slotsFor(date, a, maxSessions) {
+    let open = toMin(a.dayStart);
+    const close = toMin(a.dayEnd);
+    if (sameDay(date, todayDate())) {
+      const now = new Date();
+      open = Math.max(open, Math.ceil((now.getHours() * 60 + now.getMinutes()) / 15) * 15);
+    }
+    const busy = busyFor(date, a);
+    const L = a.sessionLen;
+    const [pStart, pEnd] = PREF_RANGES[a.prefTime] || PREF_RANGES.any;
+
+    // Every 5-minute start time that doesn't hit anything
+    const candidates = [];
+    for (let s = open; s + L <= close; s += 5) {
+      if (busy.every(b => s + L <= b.start || s >= b.end)) {
+        candidates.push({ start: s, end: s + L, pref: s >= pStart && s + L <= pEnd });
+      }
+    }
+    // Preferred times first, then earliest
+    candidates.sort((x, y) => (y.pref - x.pref) || (x.start - y.start));
+    const chosen = [];
+    for (const c of candidates) {
+      if (chosen.length >= maxSessions) break;
+      if (chosen.every(o => c.start >= o.end + BREAK_MIN || c.end + BREAK_MIN <= o.start)) chosen.push(c);
+    }
+    return chosen.sort((x, y) => x.start - y.start);
+  }
+
+  // ================= Building the plan =================
+  function buildPlan(a) {
+    const today = todayDate();
+    const hasTest = !!a.testDate;
+    const end = hasTest ? parseDate(a.testDate) : addDays(today, 7);
+    const maxSessions = Math.max(1, Math.floor((a.hoursPerDay * 60) / a.sessionLen));
+
+    const openDays = [];
+    for (let d = new Date(today); d < end; d = addDays(d, 1)) {
+      if (a.daysOff.includes(d.getDay()) || a.offDates.includes(dateKey(d))) continue;
+      openDays.push({ date: new Date(d), slots: slotsFor(d, a, maxSessions) });
+    }
+    const usable = openDays.filter(d => d.slots.length);
+
+    // Save the last usable days for review (keep at least one learning day)
+    const reviewCount = hasTest ? Math.min(a.reviewDays, Math.max(0, usable.length - 1)) : 0;
+    const reviewSet = new Set(usable.slice(usable.length - reviewCount).map(d => d.date.getTime()));
+    const learnDays = openDays.filter(d => !reviewSet.has(d.date.getTime()));
+
+    // Split sessions by weakness: confidence 1 gets 5 shares, confidence 5 gets 1
+    const totalSlots = learnDays.reduce((s, d) => s + d.slots.length, 0);
+    const weights = a.topics.map(t => 6 - t.conf);
+    const wSum = weights.reduce((s, w) => s + w, 0);
+    const counts = weights.map(w => Math.floor((w / wSum) * totalSlots));
+    let leftover = totalSlots - counts.reduce((s, c) => s + c, 0);
+    const order = weights.map((w, i) => ({ i, rem: (w / wSum) * totalSlots - counts[i], w }))
+      .sort((x, y) => y.rem - x.rem || y.w - x.w);
+    for (let k = 0; leftover > 0; k = (k + 1) % order.length, leftover--) counts[order[k].i]++;
+    if (totalSlots >= a.topics.length) {
+      counts.forEach((c, i) => {
+        if (c === 0) { const donor = counts.indexOf(Math.max(...counts)); counts[donor]--; counts[i] = 1; }
+      });
+    }
+
+    // Spread each topic evenly across the days
+    const queue = [];
+    counts.forEach((c, i) => { for (let k = 0; k < c; k++) queue.push({ topic: i, pos: (k + 0.5) / c, w: weights[i] }); });
+    queue.sort((x, y) => x.pos - y.pos || y.w - x.w);
+
+    const days = [];
+    let q = 0;
+    openDays.forEach(od => {
+      const isReview = reviewSet.has(od.date.getTime());
+      const lastReview = isReview && od.date.getTime() === Math.max(...reviewSet);
+      const sessions = od.slots.map((slot, s) => {
+        const base = { id: `${od.date.getTime()}-${slot.start}`, start: slot.start, end: slot.end };
+        if (isReview) {
+          let name = "Mixed review: " + a.topics.map(t => t.name).join(", ");
+          if (lastReview && s === 0) name = "Practice test: all topics, timed";
+          if (lastReview && s === 1) name = "Go over every question you missed";
+          return { ...base, name, review: true, practice: s === 0 };
+        }
+        const t = a.topics[queue[q++].topic];
+        return { ...base, name: t.name, conf: t.conf, practice: true };
+      });
+      days.push({ date: od.date.getTime(), type: isReview ? "review" : "learn", sessions });
+    });
+    if (hasTest) days.push({ date: end.getTime(), type: "test", sessions: [] });
+    return { days, hasTest };
+  }
+
+  // ================= Showing the plan =================
+  let state = null;  // { answers, plan, done }
+  let weekOffset = 0;
+
+  function render() {
+    const { answers: a, plan, done } = state;
+    const today = todayDate();
+    const all = plan.days.flatMap(d => d.sessions);
+    const hours = all.reduce((s, x) => s + (x.end - x.start), 0) / 60;
+    const doneCount = all.filter(s => done[s.id]).length;
+
+    $("planTitle").textContent = plan.hasTest ? `Your plan for ${a.testName || "your macro test"}` : "Your study plan for the next 7 days";
+
+    const daysLeft = plan.hasTest ? Math.round((parseDate(a.testDate) - today) / 86400000) : 7;
+    $("summary").innerHTML = `
+      <div class="stat"><div class="num">${daysLeft}</div><div class="lbl">${plan.hasTest ? "days until the test" : "days planned"}</div></div>
+      ${plan.hasTest ? `<div class="stat"><div class="num">${a.gradePct}%</div><div class="lbl">of your grade</div></div>` : ""}
+      <div class="stat"><div class="num">${hours.toFixed(1)}</div><div class="lbl">hours fit in your schedule</div></div>
+      <div class="stat"><div class="num">${all.length}</div><div class="lbl">study sessions</div></div>`;
+
+    const banner = $("banner");
+    if (!all.length) {
+      banner.className = "banner bad";
+      banner.textContent = "No study time fits before the test with these settings. Try a later study cutoff, shorter sessions, or fewer days off.";
+    } else if (plan.hasTest) {
+      const target = Math.min(25, Math.max(2, a.gradePct * TARGET_PER_PCT));
+      if (hours >= target) {
+        banner.className = "banner good";
+        banner.textContent = `${hours.toFixed(1)} hours fit around your schedule, which covers the rough target of ${target.toFixed(1)} hours for a test worth ${a.gradePct}% of your grade.`;
+      } else {
+        banner.className = "banner";
+        banner.textContent = `Only ${hours.toFixed(1)} hours fit around your schedule, under the rough target of ${target.toFixed(1)} hours for a test worth ${a.gradePct}% of your grade. Try raising your max hours per day, an earlier start, or a later cutoff.`;
+      }
+    } else {
+      banner.className = "banner good";
+      banner.textContent = `${hours.toFixed(1)} hours of study fit around class, lift, and practice this week.`;
+    }
+
+    const pct = all.length ? Math.round((doneCount / all.length) * 100) : 0;
+    $("progressBar").style.width = pct + "%";
+    $("progressText").textContent = `${doneCount} of ${all.length} sessions done (${pct}%)`;
+
+    renderWeek();
+    renderList();
+    $("setup").classList.add("hidden");
+    $("planCard").classList.remove("hidden");
+  }
+
+  function toggleDone(id, value) {
+    if (value) state.done[id] = true; else delete state.done[id];
+    save(PLAN_KEY, state);
+    render();
+  }
+
+  function renderWeek() {
+    const { answers: a, plan, done } = state;
+    const today = todayDate();
+    const first = new Date(plan.days[0] ? plan.days[0].date : today.getTime());
+    const last = new Date(plan.days.length ? plan.days[plan.days.length - 1].date : today.getTime());
+    const weekStart = addDays(today, weekOffset * 7);
+    const weekEnd = addDays(weekStart, 6);
+    $("weekLabel").textContent = `${niceDate(weekStart)} to ${niceDate(weekEnd)}`;
+    $("prevWeek").disabled = weekOffset <= 0;
+    $("nextWeek").disabled = addDays(weekStart, 7) > last;
+
+    // Hours shown on the calendar
+    let minH = Math.floor(toMin(a.dayStart) / 60), maxH = Math.ceil(toMin(a.dayEnd) / 60);
+    a.schedule.forEach(b => { minH = Math.min(minH, Math.floor(toMin(b.start) / 60)); maxH = Math.max(maxH, Math.ceil(toMin(b.end) / 60)); });
+    const PX = 44; // pixels per hour
+    const height = (maxH - minH) * PX;
+    const y = m => ((m - minH * 60) / 60) * PX;
+
+    const byDate = {};
+    plan.days.forEach(d => { byDate[d.date] = d; });
+
+    const cal = $("cal");
+    cal.innerHTML = `<div class="cal-head"></div>`;
+    const cols = [];
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(weekStart, i);
+      const pd = byDate[d.getTime()];
+      const off = a.daysOff.includes(d.getDay()) || a.offDates.includes(dateKey(d));
+      let cls = "cal-head";
+      if (pd && pd.type === "test") cls += " test";
+      else if (sameDay(d, today)) cls += " today";
+      else if (off) cls += " off";
+      const extra = pd && pd.type === "test" ? "<br>TEST" : off ? "<br>off" : "";
+      cal.insertAdjacentHTML("beforeend", `<div class="${cls}">${esc(niceDate(d))}${extra}</div>`);
+      cols.push({ d, pd });
+    }
+
+    // Time labels
+    const times = document.createElement("div");
+    times.className = "cal-times";
+    times.style.height = height + "px";
+    for (let h = minH + 1; h < maxH; h++) times.insertAdjacentHTML("beforeend", `<div style="top:${y(h * 60)}px">${fmtTime(h * 60).replace(":00", "")}</div>`);
+    cal.appendChild(times);
+
+    cols.forEach(({ d, pd }) => {
+      const col = document.createElement("div");
+      col.className = "cal-col";
+      col.style.height = height + "px";
+      for (let h = minH + 1; h < maxH; h++) col.insertAdjacentHTML("beforeend", `<div class="hourline" style="top:${y(h * 60)}px"></div>`);
+      a.schedule.filter(b => b.days.includes(d.getDay())).forEach(b => {
+        const s = toMin(b.start), e = toMin(b.end);
+        col.insertAdjacentHTML("beforeend",
+          `<div class="blk busy" style="top:${y(s)}px;height:${y(e) - y(s)}px;background:${TYPES[b.type].color}">${esc(b.label)}<br>${fmtTime(s)}</div>`);
+      });
+      if (pd) pd.sessions.forEach(s => {
+        const el = document.createElement("div");
+        el.className = "blk study" + (done[s.id] ? " done" : "") + (s.review ? " review" : "");
+        el.style.top = y(s.start) + "px";
+        el.style.height = (y(s.end) - y(s.start)) + "px";
+        el.title = `${s.name}\n${fmtTime(s.start)} to ${fmtTime(s.end)}\nClick to mark done`;
+        el.textContent = (done[s.id] ? "✓ " : "") + s.name;
+        el.addEventListener("click", () => toggleDone(s.id, !done[s.id]));
+        col.appendChild(el);
+      });
+      cal.appendChild(col);
+    });
+
+    const used = [...new Set(a.schedule.map(b => b.type))];
+    $("legend").innerHTML = used.map(t => `<span><span class="swatch" style="background:${TYPES[t].color}"></span>${TYPES[t].name}</span>`).join("")
+      + `<span><span class="swatch" style="background:var(--blue)"></span>Study</span>`
+      + `<span><span class="swatch" style="background:var(--green)"></span>Done</span>`
+      + (state.plan.hasTest ? `<span><span class="swatch" style="background:var(--amber)"></span>Review</span>` : "")
+      + `<span>Click a study block to check it off</span>`;
+  }
+
+  function renderList() {
+    const { plan, done } = state;
+    const today = todayDate();
+    const planEl = $("plan");
+    planEl.innerHTML = "";
+    plan.days.forEach(day => {
+      const date = new Date(day.date);
+      const div = document.createElement("div");
+      div.className = "day" + (day.type !== "learn" ? " " + day.type : "") + (sameDay(date, today) ? " today" : "");
+      let label = day.type === "review" ? "Review day" : day.type === "test" ? "Test day. You've got this." : "";
+      if (sameDay(date, today) && day.type !== "test") label = label ? label + " · Today" : "Today";
+      div.innerHTML = `<div class="day-head"><span>${esc(niceDate(date))}</span><span>${label}</span></div>`;
+      if (day.type !== "test" && !day.sessions.length) {
+        div.insertAdjacentHTML("beforeend", `<div class="empty">No open time fits today. Rest up.</div>`);
+      }
+      day.sessions.forEach(s => {
+        const row = document.createElement("label");
+        row.className = "session" + (done[s.id] ? " done" : "");
+        const confTag = s.conf ? `<span class="conf">${CONF_LABELS[s.conf]}</span>` : "";
+        const link = s.practice ? `<a href="${PRACTICE_PAGE}#${slug(s.conf ? s.name : "mixed-review")}">Practice &rarr;</a>` : "";
+        row.innerHTML = `<input type="checkbox" ${done[s.id] ? "checked" : ""}>
+          <span class="time">${fmtTime(s.start)} to ${fmtTime(s.end)}</span>
+          <span class="name"></span> ${confTag} ${link}`;
+        row.querySelector(".name").textContent = s.name;
+        row.querySelector("input").addEventListener("change", e => toggleDone(s.id, e.target.checked));
+        div.appendChild(row);
+      });
+      planEl.appendChild(div);
+    });
+  }
+
+  // ================= Buttons =================
+  $("build").addEventListener("click", () => {
+    const answers = readForm();
+    const err = validate(answers);
+    $("error").textContent = err;
+    if (err) return;
+    save(FORM_KEY, answers);
+    state = { answers, plan: buildPlan(answers), done: {} };
+    weekOffset = 0;
+    save(PLAN_KEY, state);
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  $("edit").addEventListener("click", () => {
+    fillForm(state.answers);
+    $("planCard").classList.add("hidden");
+    $("setup").classList.remove("hidden");
+  });
+  $("reset").addEventListener("click", () => {
+    remove(PLAN_KEY);
+    const keepSchedule = { schedule: state.answers.schedule };
+    state = null;
+    fillForm(keepSchedule);   // keeps your weekly schedule, clears the rest
+    $("planCard").classList.add("hidden");
+    $("setup").classList.remove("hidden");
+  });
+  $("prevWeek").addEventListener("click", () => { weekOffset = Math.max(0, weekOffset - 1); renderWeek(); });
+  $("nextWeek").addEventListener("click", () => { weekOffset++; renderWeek(); });
+
+  // ================= Start =================
+  const saved = load(PLAN_KEY);
+  if (saved && saved.plan) { state = saved; render(); }
+  else fillForm(load(FORM_KEY) || {});
+</script>
+</body>
+</html>
