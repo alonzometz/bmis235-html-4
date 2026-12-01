@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macro Practice: Monetary and Fiscal Policy</title>
+<style>
+  :root {
+    --navy: #13294b;
+    --blue: #2f5d9e;
+    --light: #eef3fa;
+    --line: #d5deea;
+    --text: #1d2433;
+    --muted: #5b6577;
+    --green: #2e8b57;
+    --red: #c0392b;
+    --amber: #c98a00;
+    --curve1: #9aa5b8;
+    --mon: #2f5d9e;
+    --fis: #b5532f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: #f7f9fc;
+    line-height: 1.5;
+  }
+  header { background: var(--navy); color: white; padding: 1.25rem 1.5rem; }
+  header a { color: #cfe0ff; font-size: 0.9rem; text-decoration: none; }
+  header h1 { margin: 0.25rem 0 0; font-size: 1.6rem; }
+  header p { margin: 0.25rem 0 0; color: #cfe0ff; }
+  main { max-width: 980px; margin: 0 auto; padding: 1.5rem; }
+  .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+  .tab {
+    flex: 1;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    background: white;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--navy);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tab.active { background: var(--navy); color: white; border-color: var(--navy); }
+  .card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+  h2 { margin-top: 0; color: var(--navy); font-size: 1.2rem; }
+  h3 { color: var(--navy); font-size: 1rem; margin: 1rem 0 0.5rem; }
+  .hint { color: var(--muted); font-size: 0.9rem; }
+  button {
+    font-family: inherit;
+    font-size: 0.95rem;
+    border: none;
+    border-radius: 8px;
+    padding: 0.55rem 1rem;
+    cursor: pointer;
+  }
+  .primary { background: var(--blue); color: white; font-weight: 600; }
+  .primary:hover { background: var(--navy); }
+  .primary:disabled { background: #a9b7cc; cursor: default; }
+  .secondary { background: var(--light); color: var(--navy); border: 1px solid var(--line); }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .hidden { display: none !important; }
+
+  /* Policy picker */
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+  .group h3 { margin-top: 0; }
+  .group.mon h3 { color: var(--mon); }
+  .group.fis h3 { color: var(--fis); }
+  .pol {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin-bottom: 0.4rem;
+    background: var(--light);
+    border: 2px solid transparent;
+    color: var(--text);
+  }
+  .pol:hover { border-color: var(--line); }
+  .pol.active { border-color: var(--navy); background: white; font-weight: 600; }
+  .pol .dir { font-size: 0.75rem; font-weight: 700; padding: 0.05rem 0.4rem; border-radius: 999px; margin-right: 0.35rem; }
+  .dir.exp { background: #e3f2e9; color: var(--green); }
+  .dir.con { background: #fdecea; color: var(--red); }
+
+  /* Predictions */
+  .predict { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; }
+  .predict label { font-weight: 600; font-size: 0.9rem; display: block; margin-bottom: 0.2rem; }
+  .predict select { width: 100%; padding: 0.45rem; border-radius: 8px; border: 1px solid var(--line); font-family: inherit; font-size: 0.95rem; }
+  .predict .mark { font-weight: 700; margin-left: 0.3rem; }
+  .ok { color: var(--green); }
+  .no { color: var(--red); }
+
+  /* Graphs */
+  .graphs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .graph { border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem; background: #fcfdff; }
+  .graph-title { font-weight: 700; color: var(--navy); text-align: center; font-size: 0.95rem; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font-family: system-ui, sans-serif; }
+  .axis { stroke: var(--text); stroke-width: 2; }
+  .c1 { stroke: var(--curve1); stroke-width: 3; fill: none; }
+  .c2 { stroke-width: 3.5; fill: none; }
+  .fixed { stroke: var(--navy); stroke-width: 3; fill: none; }
+  .lras { stroke: #6b7385; stroke-width: 2.5; stroke-dasharray: 7 5; }
+  .guide { stroke: #9aa5b8; stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .lbl { font-size: 13px; font-weight: 700; }
+  .tick { font-size: 12px; fill: var(--muted); }
+  .axlbl { font-size: 12px; fill: var(--text); font-weight: 600; }
+
+  .chain { margin: 1rem 0 0; padding-left: 1.2rem; }
+  .chain li { margin-bottom: 0.35rem; }
+  .note { background: #fff8e6; border-left: 4px solid var(--amber); padding: 0.6rem 0.9rem; border-radius: 6px; font-size: 0.9rem; margin-top: 0.75rem; }
+  .result { padding: 0.6rem 0.9rem; border-radius: 8px; margin-top: 0.75rem; font-weight: 600; }
+  .result.good { background: #eaf6ef; color: var(--green); }
+  .result.mid { background: #fff8e6; color: #8a5f00; }
+
+  /* Quiz */
+  .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+  .filter { background: var(--light); border: 1px solid var(--line); color: var(--navy); border-radius: 999px; padding: 0.35rem 0.9rem; }
+  .filter.active { background: var(--navy); color: white; border-color: var(--navy); }
+  .qmeta { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.85rem; margin-bottom: 0.5rem; }
+  .tag { font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; color: white; }
+  .tag.monetary { background: var(--mon); }
+  .tag.fiscal { background: var(--fis); }
+  .tag.both { background: #6b5aa6; }
+  .qtext { font-size: 1.1rem; font-weight: 600; margin: 0.5rem 0 1rem; }
+  .opt {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: white;
+    border: 2px solid var(--line);
+    margin-bottom: 0.5rem;
+    padding: 0.7rem 0.9rem;
+    color: var(--text);
+  }
+  .opt:hover:not(:disabled) { border-color: var(--blue); }
+  .opt.right { border-color: var(--green); background: #eaf6ef; }
+  .opt.wrong { border-color: var(--red); background: #fdecea; }
+  .opt:disabled { cursor: default; }
+  .explain { background: var(--light); border-radius: 8px; padding: 0.75rem 1rem; margin: 0.5rem 0 1rem; }
+  .bar { height: 8px; background: var(--light); border-radius: 999px; overflow: hidden; margin-bottom: 1rem; }
+  .bar div { height: 100%; background: var(--blue); transition: width 0.3s; }
+  .big { font-size: 2.2rem; font-weight: 800; color: var(--navy); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html">&larr; Home</a> &nbsp;&middot;&nbsp; <a href="planner.html">Study Planner</a>
+  <h1>Macro Practice: Monetary and Fiscal Policy</h1>
+  <p>Predict what each policy tool does, watch the curves shift, then test yourself.</p>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="lab">Graph Lab</button>
+    <button class="tab" data-tab="quiz">Practice Quiz</button>
+  </div>
+
+  <!-- ============ GRAPH LAB ============ -->
+  <section id="lab">
+    <div class="card">
+      <h2>1. Pick a policy tool</h2>
+      <div class="groups">
+        <div class="group mon"><h3>Monetary policy (the Fed)</h3><div id="monList"></div></div>
+        <div class="group fis"><h3>Fiscal policy (Congress and the President)</h3><div id="fisList"></div></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="predictCard">
+      <h2 id="predictTitle">2. Predict what happens</h2>
+      <p class="hint" id="predictHint">Guess first, then check. Guessing before you look is what makes it stick.</p>
+      <div class="predict" id="predictions"></div>
+      <div class="actions" style="margin-top:1rem">
+        <button class="primary" id="showBtn">Check my predictions and shift the curves</button>
+        <button class="secondary" id="skipBtn">Just show me</button>
+      </div>
+      <div id="predictResult"></div>
+    </div>
+
+    <div class="card hidden" id="graphCard">
+      <h2 id="graphTitle">3. What happens</h2>
+      <div class="graphs">
+        <div class="graph"><div class="graph-title" id="g1title"></div><svg id="g1" viewBox="0 0 360 300"></svg></div>
+        <div class="graph"><div class="graph-title">Aggregate Demand and Supply</div><svg id="g2" viewBox="0 0 360 300"></svg></div>
+      </div>
+      <div class="actions" style="margin-top:0.75rem">
+        <button class="secondary" id="replayBtn">Replay the shift</button>
+      </div>
+      <h3>The chain, step by step</h3>
+      <ol class="chain" id="chain"></ol>
+      <div class="note hidden" id="scnNote"></div>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section id="quiz" class="hidden">
+    <div class="card">
+      <h2>Practice Quiz</h2>
+      <div class="filters" id="filters"></div>
+      <div id="quizBody"></div>
+    </div>
+    <div class="card">
+      <h2>Your score history</h2>
+      <p class="hint">Saved in this browser. Use these numbers in your "Did it work?" section.</p>
+      <div id="history"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // =====================================================================
+  //  POLICY SCENARIOS FOR THE GRAPH LAB
+  //  dir: +1 expansionary, -1 contractionary
+  //  shiftAD: how far AD moves on the graph (a tax change moves it less
+  //           than the same change in government spending)
+  // =====================================================================
+  const SCENARIOS = [
+    { id: "buy-bonds", group: "monetary", dir: 1, shiftAD: 2.4, label: "Fed buys government bonds",
+      chain: [
+        "The Fed buys bonds from banks (open market purchase), paying with new reserves.",
+        "Banks have more excess reserves to lend, so the money supply increases. MS shifts right.",
+        "The nominal interest rate falls.",
+        "Borrowing is cheaper, so investment and interest-sensitive consumer spending rise.",
+        "AD shifts right: real GDP rises, the price level rises, and unemployment falls."
+      ] },
+    { id: "lower-discount", group: "monetary", dir: 1, shiftAD: 2.4, label: "Fed lowers the discount rate",
+      chain: [
+        "The discount rate is what the Fed charges banks for loans. Lowering it makes borrowing reserves cheaper.",
+        "Banks borrow more reserves and lend more, so the money supply increases. MS shifts right.",
+        "The nominal interest rate falls.",
+        "Investment and interest-sensitive consumer spending rise.",
+        "AD shifts right: real GDP rises, the price level rises, and unemployment falls."
+      ] },
+    { id: "lower-rr", group: "monetary", dir: 1, shiftAD: 2.4, label: "Fed lowers the reserve requirement",
+      chain: [
+        "Banks must hold a smaller share of deposits as reserves, so more of their reserves become excess reserves.",
+        "Banks can lend more and the money multiplier (1 / reserve requirement) gets bigger. MS shifts right.",
+        "The nominal interest rate falls.",
+        "Investment and interest-sensitive consumer spending rise.",
+        "AD shifts right: real GDP rises, the price level rises, and unemployment falls."
+      ] },
+    { id: "sell-bonds", group: "monetary", dir: -1, shiftAD: 2.4, label: "Fed sells government bonds",
+      chain: [
+        "The Fed sells bonds to banks (open market sale), and banks pay with their reserves.",
+        "Banks have fewer excess reserves to lend, so the money supply decreases. MS shifts left.",
+        "The nominal interest rate rises.",
+        "Borrowing is more expensive, so investment and interest-sensitive consumer spending fall.",
+        "AD shifts left: real GDP falls, the price level falls (inflation slows), and unemployment rises."
+      ] },
+    { id: "raise-discount", group: "monetary", dir: -1, shiftAD: 2.4, label: "Fed raises the discount rate",
+      chain: [
+        "Borrowing reserves from the Fed costs banks more.",
+        "Banks borrow fewer reserves and lend less, so the money supply decreases. MS shifts left.",
+        "The nominal interest rate rises.",
+        "Investment and interest-sensitive consumer spending fall.",
+        "AD shifts left: real GDP falls, the price level falls (inflation slows), and unemployment rises."
+      ] },
+    { id: "raise-rr", group: "monetary", dir: -1, shiftAD: 2.4, label: "Fed raises the reserve requirement",
+      chain: [
+        "Banks must hold a larger share of deposits as reserves, so they have fewer excess reserves.",
+        "Banks lend less and the money multiplier gets smaller. MS shifts left.",
+        "The nominal interest rate rises.",
+        "Investment and interest-sensitive consumer spending fall.",
+        "AD shifts left: real GDP falls, the price level falls (inflation slows), and unemployment rises."
+      ] },
+    { id: "raise-g", group: "fiscal", dir: 1, shiftAD: 2.4, label: "Increase government spending",
+      chain: [
+        "Government spending (G) is part of AD, so AD shifts right directly.",
+        "The multiplier makes the total increase bigger than the original spending: spending multiplier = 1 / MPS.",
+        "Real GDP rises, the price level rises, and unemployment falls.",
+        "If the extra spending is paid for by borrowing, the government's demand for loanable funds increases and the real interest rate rises.",
+        "A higher real interest rate reduces some private investment. This is crowding out, and it makes the final AD shift a bit smaller."
+      ] },
+    { id: "cut-taxes", group: "fiscal", dir: 1, shiftAD: 1.8, label: "Cut taxes",
+      chain: [
+        "Households keep more of their income, so disposable income rises.",
+        "Consumers spend part of it (the MPC) and save the rest, so consumption rises and AD shifts right.",
+        "The shift is smaller than for the same increase in G, because the tax multiplier (MPC / MPS) is smaller than the spending multiplier.",
+        "Real GDP rises, the price level rises, and unemployment falls.",
+        "Less tax revenue means more government borrowing, so demand for loanable funds increases, the real interest rate rises, and some investment is crowded out."
+      ] },
+    { id: "raise-transfers", group: "fiscal", dir: 1, shiftAD: 1.8, label: "Increase transfer payments",
+      chain: [
+        "Transfer payments (like unemployment benefits or Social Security) raise disposable income. They work like a tax cut.",
+        "Households spend part of it (the MPC) and save the rest, so consumption rises and AD shifts right.",
+        "Real GDP rises, the price level rises, and unemployment falls.",
+        "More government borrowing increases demand for loanable funds, raising the real interest rate and crowding out some investment."
+      ] },
+    { id: "cut-g", group: "fiscal", dir: -1, shiftAD: 2.4, label: "Cut government spending",
+      chain: [
+        "Lower G directly lowers AD, and the multiplier makes the total drop bigger. AD shifts left.",
+        "Real GDP falls, the price level falls (inflation slows), and unemployment rises.",
+        "The government borrows less, so demand for loanable funds decreases and the real interest rate falls.",
+        "A lower real interest rate encourages more private investment."
+      ] },
+    { id: "raise-taxes", group: "fiscal", dir: -1, shiftAD: 1.8, label: "Raise taxes",
+      chain: [
+        "Households have less disposable income.",
+        "They cut consumption by the MPC times the tax increase, so AD shifts left (by less than the same cut in G).",
+        "Real GDP falls, the price level falls (inflation slows), and unemployment rises.",
+        "More tax revenue means less government borrowing, so demand for loanable funds decreases and the real interest rate falls."
+      ] },
+    { id: "cut-transfers", group: "fiscal", dir: -1, shiftAD: 1.8, label: "Cut transfer payments",
+      chain: [
+        "Lower transfer payments reduce disposable income. They work like a tax increase.",
+        "Consumption falls, so AD shifts left.",
+        "Real GDP falls, the price level falls (inflation slows), and unemployment rises.",
+        "Less government borrowing decreases demand for loanable funds, and the real interest rate falls."
+      ] }
+  ];
+
+  const FISCAL_NOTE = "Heads up: some textbooks show government borrowing as a decrease in the SUPPLY of loanable funds (national saving falls) instead of an increase in DEMAND. Either way, deficit spending raises the real interest rate. Use whichever version your professor uses.";
+  const MONETARY_NOTE = "This graph uses the money market with a vertical money supply curve. If your class also covers the ample-reserves system, the Fed mainly moves interest rates by changing the interest it pays on reserves. The direction of the effects on interest rates, AD, real GDP, and the price level is the same.";
+
+  // =====================================================================
+  //  QUIZ QUESTIONS
+  //  answer = index of the correct option (options get shuffled on screen)
+  // =====================================================================
+  const QUESTIONS = [
+    { topic: "monetary", q: "Which of these is expansionary monetary policy?",
+      options: ["The Fed buys government bonds", "The Fed sells government bonds", "The Fed raises the reserve requirement", "The Fed raises the discount rate"],
+      answer: 0, why: "Buying bonds puts new reserves into banks, which increases the money supply and lowers interest rates. The other three all shrink the money supply." },
+    { topic: "monetary", q: "When the Fed sells government bonds on the open market, the money supply ___ and interest rates ___.",
+      options: ["decreases; rise", "increases; fall", "decreases; fall", "increases; rise"],
+      answer: 0, why: "Banks pay for the bonds with reserves, leaving them less to lend. The money supply shifts left and the interest rate rises." },
+    { topic: "monetary", q: "If the reserve requirement is 10%, what is the money multiplier?",
+      options: ["10", "0.1", "1", "100"],
+      answer: 0, why: "Money multiplier = 1 / reserve requirement = 1 / 0.10 = 10." },
+    { topic: "monetary", q: "A bank gains $100 in excess reserves. With a 20% reserve requirement, what is the most the banking system can increase the money supply through new loans?",
+      options: ["$500", "$100", "$80", "$2,000"],
+      answer: 0, why: "Money multiplier = 1 / 0.20 = 5. Maximum change = $100 x 5 = $500." },
+    { topic: "monetary", q: "What is the discount rate?",
+      options: ["The interest rate the Fed charges banks for loans", "The interest rate banks charge each other for overnight loans", "The interest rate banks charge their best customers", "The percentage of deposits banks must keep as reserves"],
+      answer: 0, why: "The discount rate is the Fed's lending rate to banks. Banks lending to each other overnight is the federal funds rate." },
+    { topic: "monetary", q: "What is the federal funds rate?",
+      options: ["The interest rate banks charge each other for overnight loans of reserves", "The interest rate the Fed charges banks", "The interest rate on government bonds", "The tax rate set by Congress"],
+      answer: 0, why: "The federal funds rate is what banks charge each other for overnight loans. The Fed targets it with its policy tools." },
+    { topic: "monetary", q: "To fight high inflation, the Fed would most likely:",
+      options: ["Sell government bonds", "Buy government bonds", "Lower the discount rate", "Lower the reserve requirement"],
+      answer: 0, why: "Fighting inflation calls for contractionary policy. Selling bonds shrinks the money supply, raises interest rates, and shifts AD left." },
+    { topic: "monetary", q: "In the short run, expansionary monetary policy causes:",
+      options: ["AD to shift right; real GDP and the price level rise", "AD to shift left; real GDP and the price level fall", "SRAS to shift right; the price level falls", "LRAS to shift right; real GDP rises"],
+      answer: 0, why: "Lower interest rates increase investment and consumption, which shifts AD right. Both real GDP and the price level go up." },
+    { topic: "monetary", q: "On a money market graph, what happens when the Fed buys bonds?",
+      options: ["MS shifts right and the nominal interest rate falls", "MS shifts left and the nominal interest rate rises", "MD shifts right and the nominal interest rate rises", "MD shifts left and the nominal interest rate falls"],
+      answer: 0, why: "Buying bonds adds reserves and increases the money supply. With a bigger supply of money, the interest rate falls." },
+    { topic: "monetary", q: "Lower interest rates increase AD mainly because:",
+      options: ["Businesses invest more since borrowing is cheaper", "The government spends more", "Taxes go down", "Imports increase"],
+      answer: 0, why: "Investment is the most interest-sensitive part of AD. Cheaper borrowing means more spending on equipment, buildings, and new homes." },
+    { topic: "monetary", q: "If the Fed raises the interest it pays banks on reserves, what happens?",
+      options: ["Banks keep more money at the Fed, interest rates rise, and the policy is contractionary", "Banks lend more, interest rates fall, and the policy is expansionary", "The money multiplier increases", "Government spending increases"],
+      answer: 0, why: "A higher rate on reserves makes holding reserves more attractive than lending. Other interest rates rise with it, which is contractionary." },
+    { topic: "monetary", q: "Which is NOT a monetary policy tool?",
+      options: ["Changing income tax rates", "Open market operations", "The discount rate", "The reserve requirement"],
+      answer: 0, why: "Tax rates are fiscal policy, set by Congress and the President. The other three are Fed tools." },
+    { topic: "fiscal", q: "Which of these is expansionary fiscal policy?",
+      options: ["Increase government spending or cut taxes", "Cut government spending or raise taxes", "The Fed buys bonds", "Raise the reserve requirement"],
+      answer: 0, why: "Expansionary fiscal policy raises AD through more government spending, lower taxes, or higher transfer payments." },
+    { topic: "fiscal", q: "Who carries out fiscal policy in the U.S.?",
+      options: ["Congress and the President", "The Federal Reserve", "Commercial banks", "The Treasury alone"],
+      answer: 0, why: "Fiscal policy (spending and taxes) is set by Congress and the President. Monetary policy belongs to the Fed." },
+    { topic: "fiscal", q: "The economy is in a recessionary gap. Which fiscal policy would help close it?",
+      options: ["Increase government spending", "Raise taxes", "Cut transfer payments", "Cut government spending"],
+      answer: 0, why: "In a recessionary gap, real GDP is below full employment. More government spending shifts AD right toward full employment." },
+    { topic: "fiscal", q: "If the MPC is 0.8, what is the spending multiplier?",
+      options: ["5", "0.8", "4", "1.25"],
+      answer: 0, why: "Spending multiplier = 1 / MPS = 1 / (1 - 0.8) = 1 / 0.2 = 5." },
+    { topic: "fiscal", q: "The MPC is 0.8 and government spending increases by $10 billion. What is the maximum change in real GDP?",
+      options: ["$50 billion increase", "$8 billion increase", "$40 billion increase", "$10 billion increase"],
+      answer: 0, why: "Multiplier = 1 / 0.2 = 5. $10 billion x 5 = $50 billion." },
+    { topic: "fiscal", q: "If the MPC is 0.75, what is the tax multiplier?",
+      options: ["-3", "-4", "4", "-0.75"],
+      answer: 0, why: "Tax multiplier = -MPC / MPS = -0.75 / 0.25 = -3. It's negative because higher taxes lower GDP." },
+    { topic: "fiscal", q: "Why does a $10 billion tax cut raise real GDP less than a $10 billion increase in government spending?",
+      options: ["People save part of a tax cut instead of spending all of it", "Tax cuts take effect faster", "Government spending is not part of AD", "Tax cuts shift AS instead of AD"],
+      answer: 0, why: "All of the extra government spending enters AD right away. Households only spend the MPC share of a tax cut and save the rest." },
+    { topic: "fiscal", q: "What is crowding out?",
+      options: ["Government borrowing raises real interest rates, which reduces private investment", "Imports replace domestic goods", "The Fed buys bonds and lowers interest rates", "Higher taxes reduce consumption"],
+      answer: 0, why: "Deficit spending increases demand for loanable funds, raising the real interest rate. Businesses then invest less." },
+    { topic: "fiscal", q: "Which is an automatic stabilizer?",
+      options: ["Unemployment insurance", "A new highway bill passed by Congress", "The Fed buying bonds", "A one-time stimulus check"],
+      answer: 0, why: "Unemployment benefits rise automatically during recessions and fall during booms, with no new law needed. Progressive income taxes work the same way." },
+    { topic: "fiscal", q: "To fight inflation, which fiscal policy fits best?",
+      options: ["Raise taxes", "Increase government spending", "Increase transfer payments", "Cut taxes"],
+      answer: 0, why: "Inflation calls for contractionary policy. Higher taxes lower consumption and shift AD left." },
+    { topic: "fiscal", q: "When the government runs a bigger budget deficit, what happens in the loanable funds market?",
+      options: ["Demand for loanable funds increases and the real interest rate rises", "Supply of loanable funds increases and the real interest rate falls", "Demand for loanable funds decreases and the real interest rate falls", "Nothing changes"],
+      answer: 0, why: "The government borrows to cover the deficit, which raises demand for loanable funds and pushes up the real interest rate. Some textbooks show this as a decrease in supply instead, which also raises the rate." },
+    { topic: "fiscal", q: "Government spending and taxes both increase by $20 billion, and the MPC is 0.8. What happens to real GDP?",
+      options: ["It increases by $20 billion", "It doesn't change", "It increases by $100 billion", "It decreases by $80 billion"],
+      answer: 0, why: "Spending effect: $20B x 5 = +$100B. Tax effect: $20B x -4 = -$80B. Net change = +$20B. The balanced budget multiplier is 1." },
+    { topic: "both", q: "The economy has an inflationary gap. Which combination of policies would help close it?",
+      options: ["The Fed sells bonds and Congress raises taxes", "The Fed buys bonds and Congress cuts taxes", "The Fed lowers the discount rate and Congress raises spending", "The Fed lowers the reserve requirement and Congress cuts taxes"],
+      answer: 0, why: "An inflationary gap needs AD to shift left. Selling bonds and raising taxes are both contractionary." },
+    { topic: "both", q: "Why does fiscal policy often take longer to put in place than monetary policy?",
+      options: ["Congress has to debate and pass new laws", "The Fed has to get approval from Congress", "Fiscal policy only works in the long run", "Taxes can only change once a year"],
+      answer: 0, why: "Changing spending or taxes requires legislation, which creates a long implementation lag. The Fed can act at its next meeting." },
+    { topic: "both", q: "Expansionary monetary and expansionary fiscal policy have opposite effects on which of these?",
+      options: ["Interest rates", "Aggregate demand", "Real GDP", "Unemployment"],
+      answer: 0, why: "Expansionary monetary policy lowers interest rates. Expansionary fiscal policy (with deficit spending) raises the real interest rate. Both shift AD right." }
+  ];
+
+  // ---------- small helpers ----------
+  const $ = id => document.getElementById(id);
+  function shuffle(arr) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function save(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {} }
+  function load(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+
+  // ---------- tabs ----------
+  function showTab(name) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+    $("lab").classList.toggle("hidden", name !== "lab");
+    $("quiz").classList.toggle("hidden", name !== "quiz");
+  }
+  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+  // =====================================================================
+  //  GRAPH DRAWING
+  // =====================================================================
+  const W = 360, H = 300, PL = 52, PR = 22, PT = 16, PB = 44;
+  const sx = x => PL + (x / 10) * (W - PL - PR);
+  const sy = y => H - PB - (y / 10) * (H - PT - PB);
+  const NS = "http://www.w3.org/2000/svg";
+  function el(svg, tag, attrs, text) {
+    const e = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+    if (text !== undefined) e.textContent = text;
+    svg.appendChild(e);
+    return e;
+  }
+  function seg(svg, x1, y1, x2, y2, cls, color) {
+    const attrs = { x1: sx(x1), y1: sy(y1), x2: sx(x2), y2: sy(y2), class: cls };
+    if (color) attrs.stroke = color;
+    return el(svg, "line", attrs);
+  }
+  function axes(svg, xLabel, yLabel) {
+    seg(svg, 0, 0, 10, 0, "axis");
+    seg(svg, 0, 0, 0, 10, "axis");
+    el(svg, "text", { x: sx(10), y: H - 10, "text-anchor": "end", class: "axlbl" }, xLabel);
+    el(svg, "text", { x: 12, y: sy(5), class: "axlbl", transform: `rotate(-90 12 ${sy(5)})`, "text-anchor": "middle" }, yLabel);
+  }
+  function eqPoint(svg, x, y, xTick, yTick, color) {
+    seg(svg, 0, y, x, y, "guide");
+    seg(svg, x, 0, x, y, "guide");
+    el(svg, "circle", { cx: sx(x), cy: sy(y), r: 5, fill: color || "#1d2433" });
+    if (yTick) el(svg, "text", { x: PL - 6, y: sy(y) + 4, "text-anchor": "end", class: "tick" }, yTick);
+    if (xTick) el(svg, "text", { x: sx(x), y: H - PB + 16, "text-anchor": "middle", class: "tick" }, xTick);
+  }
+  // Clip a downward line y = c - x into the 0.6 to 9.6 box
+  function downLine(svg, c, cls, color) {
+    const x1 = Math.max(0.6, c - 9.6), x2 = Math.min(9.6, c - 0.6);
+    return seg(svg, x1, c - x1, x2, c - x2, cls, color);
+  }
+
+  // Money market: MD is r = 10 - q, MS is vertical
+  function drawMoney(svg, d, t, color) {
+    svg.innerHTML = "";
+    axes(svg, "Quantity of money", "Nominal interest rate (i)");
+    downLine(svg, 10, "fixed");
+    el(svg, "text", { x: sx(9.1), y: sy(1.5), class: "lbl", fill: "#13294b" }, "MD");
+    const q1 = 5, q2 = 5 + d * t;
+    seg(svg, q1, 0.4, q1, 9.6, t > 0 ? "c1" : "fixed");
+    el(svg, "text", { x: sx(q1) + (d < 0 ? 4 : -4), y: sy(9.7), class: "lbl", fill: t > 0 ? "#9aa5b8" : "#13294b", "text-anchor": d < 0 ? "start" : "end" }, "MS₁");
+    if (t > 0) {
+      eqPoint(svg, q1, 10 - q1, "", "i₁", "#9aa5b8");
+      seg(svg, q2, 0.4, q2, 9.6, "c2", color);
+      el(svg, "text", { x: sx(q2) + (d > 0 ? 4 : -4), y: sy(9.7), class: "lbl", fill: color, "text-anchor": d > 0 ? "start" : "end" }, "MS₂");
+      eqPoint(svg, q2, 10 - q2, "", t === 1 ? "i₂" : "", color);
+    } else {
+      eqPoint(svg, q1, 10 - q1, "", "i₁");
+    }
+  }
+
+  // Loanable funds: D is r = 10 - q, S is r = q
+  function drawLF(svg, d, t, color) {
+    svg.innerHTML = "";
+    axes(svg, "Quantity of loanable funds", "Real interest rate (r)");
+    seg(svg, 0.6, 0.6, 9.4, 9.4, "fixed");
+    el(svg, "text", { x: sx(9.4) + 5, y: sy(9.4) + 12, class: "lbl", fill: "#13294b" }, "S");
+    downLine(svg, 10, t > 0 ? "c1" : "fixed");
+    el(svg, "text", { x: sx(8.9) + 6, y: sy(1.5), class: "lbl", fill: t > 0 ? "#9aa5b8" : "#13294b" }, "D₁");
+    const e1 = 5, e2 = (10 + d * t) / 2;
+    if (t > 0) {
+      eqPoint(svg, e1, e1, "", "r₁", "#9aa5b8");
+      downLine(svg, 10 + d * t, "c2", color);
+      el(svg, "text", { x: sx(Math.min(9.3, 9 + d * t)) + 6, y: sy(Math.max(0.9, 1 + d * t * 0.25)) - (d > 0 ? 14 : -14), class: "lbl", fill: color }, "D₂");
+      eqPoint(svg, e2, e2, "", t === 1 ? "r₂" : "", color);
+    } else {
+      eqPoint(svg, e1, e1, "", "r₁");
+    }
+  }
+
+  // AD/AS: AD is P = 10 - Y, SRAS is P = Y, LRAS vertical
+  function drawADAS(svg, d, t, color, lras) {
+    svg.innerHTML = "";
+    axes(svg, "Real GDP (Y)", "Price level (PL)");
+    seg(svg, lras, 0.4, lras, 9.6, "lras");
+    el(svg, "text", { x: sx(lras), y: sy(9.75), class: "lbl", fill: "#6b7385", "text-anchor": "middle" }, "LRAS");
+    seg(svg, 0.8, 0.8, 9.2, 9.2, "fixed");
+    el(svg, "text", { x: sx(9.2) + 2, y: sy(9.2) + 14, class: "lbl", fill: "#13294b" }, "SRAS");
+    downLine(svg, 10, t > 0 ? "c1" : "fixed");
+    el(svg, "text", { x: sx(8.9) + 6, y: sy(1.3), class: "lbl", fill: t > 0 ? "#9aa5b8" : "#13294b" }, "AD₁");
+    const e1 = 5, e2 = (10 + d * t) / 2;
+    if (t > 0) {
+      eqPoint(svg, e1, e1, "Y₁", "PL₁", "#9aa5b8");
+      downLine(svg, 10 + d * t, "c2", color);
+      el(svg, "text", { x: sx(Math.min(9.3, 9 + d * t)) + 6, y: sy(Math.max(0.9, 1 + d * t * 0.25)) - (d > 0 ? 14 : -14), class: "lbl", fill: color }, "AD₂");
+      eqPoint(svg, e2, e2, t === 1 ? "Y₂" : "", t === 1 ? "PL₂" : "", color);
+    } else {
+      eqPoint(svg, e1, e1, "Y₁", "PL₁");
+    }
+  }
+
+  // =====================================================================
+  //  GRAPH LAB LOGIC
+  // =====================================================================
+  let current = null;
+  let animId = null;
+
+  function predictionFields(s) {
+    const isMon = s.group === "monetary";
+    const up = s.dir > 0;
+    return [
+      { key: "rate", label: isMon ? "Nominal interest rate" : "Real interest rate (if the gov't borrows / borrows less)",
+        options: ["Rises", "Falls", "No change"], correct: (isMon ? !up : up) ? "Rises" : "Falls" },
+      { key: "ad", label: "Aggregate demand", options: ["Shifts right", "Shifts left", "No shift"], correct: up ? "Shifts right" : "Shifts left" },
+      { key: "pl", label: "Price level", options: ["Rises", "Falls", "No change"], correct: up ? "Rises" : "Falls" },
+      { key: "gdp", label: "Real GDP", options: ["Rises", "Falls", "No change"], correct: up ? "Rises" : "Falls" },
+      { key: "unemp", label: "Unemployment", options: ["Rises", "Falls", "No change"], correct: up ? "Falls" : "Rises" }
+    ];
+  }
+
+  function pickScenario(s) {
+    current = s;
+    document.querySelectorAll(".pol").forEach(b => b.classList.toggle("active", b.dataset.id === s.id));
+    $("predictCard").classList.remove("hidden");
+    $("graphCard").classList.add("hidden");
+    $("predictResult").innerHTML = "";
+    $("predictTitle").textContent = `2. Predict: ${s.label}`;
+    $("predictions").innerHTML = predictionFields(s).map(f => `
+      <div>
+        <label for="p-${f.key}">${f.label}<span class="mark" id="m-${f.key}"></span></label>
+        <select id="p-${f.key}">
+          <option value="">Pick one</option>
+          ${f.options.map(o => `<option>${o}</option>`).join("")}
+        </select>
+      </div>`).join("");
+    $("predictCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function reveal(grade) {
+    const s = current;
+    if (grade) {
+      const fields = predictionFields(s);
+      let right = 0, answered = 0;
+      fields.forEach(f => {
+        const v = $("p-" + f.key).value;
+        const mark = $("m-" + f.key);
+        if (!v) { mark.textContent = ` (${f.correct})`; mark.className = "mark no"; return; }
+        answered++;
+        if (v === f.correct) { right++; mark.textContent = " ✓"; mark.className = "mark ok"; }
+        else { mark.textContent = ` ✗ ${f.correct}`; mark.className = "mark no"; }
+      });
+      const cls = right === fields.length ? "good" : "mid";
+      const msg = right === fields.length ? "All 5 right. You've got this one." : `${right} of ${fields.length} right. Read the chain below to see why.`;
+      $("predictResult").innerHTML = `<div class="result ${cls}">${msg}</div>`;
+    }
+
+    $("graphCard").classList.remove("hidden");
+    $("graphTitle").textContent = `3. What happens: ${s.label}`;
+    $("g1title").textContent = s.group === "monetary" ? "Money Market" : "Loanable Funds Market";
+    $("chain").innerHTML = s.chain.map(c => `<li>${c}</li>`).join("");
+    const note = $("scnNote");
+    note.textContent = s.group === "monetary" ? MONETARY_NOTE : FISCAL_NOTE;
+    note.classList.remove("hidden");
+    animate();
+    $("graphCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function animate() {
+    const s = current;
+    const color = s.group === "monetary" ? "#2f5d9e" : "#b5532f";
+    const lras = s.dir > 0 ? 6.2 : 3.8;   // start in a recessionary gap for expansionary, inflationary gap for contractionary
+    const mDir = s.dir * 1.5;             // money supply shift
+    const lfDir = s.dir * 2;              // loanable funds demand shift
+    const adDir = s.dir * s.shiftAD;
+    if (animId) cancelAnimationFrame(animId);
+    const draw = t => {
+      if (s.group === "monetary") drawMoney($("g1"), mDir, t, color);
+      else drawLF($("g1"), lfDir, t, color);
+      drawADAS($("g2"), adDir, t, color, lras);
+    };
+    draw(0);
+    let start = null;
+    const step = now => {
+      if (start === null) start = now + 500;   // short pause on the starting graph
+      const raw = Math.min(1, Math.max(0, (now - start) / 1200));
+      const t = raw === 0 ? 0 : raw === 1 ? 1 : 1 - Math.pow(1 - raw, 3);
+      if (raw > 0) draw(t);
+      if (raw < 1) animId = requestAnimationFrame(step);
+    };
+    animId = requestAnimationFrame(step);
+  }
+
+  function buildPicker() {
+    [["monetary", "monList"], ["fiscal", "fisList"]].forEach(([g, id]) => {
+      SCENARIOS.filter(s => s.group === g).forEach(s => {
+        const b = document.createElement("button");
+        b.className = "pol";
+        b.dataset.id = s.id;
+        b.innerHTML = `<span class="dir ${s.dir > 0 ? "exp" : "con"}">${s.dir > 0 ? "Expansionary" : "Contractionary"}</span>${s.label}`;
+        b.addEventListener("click", () => pickScenario(s));
+        $(id).appendChild(b);
+      });
+    });
+  }
+  $("showBtn").addEventListener("click", () => reveal(true));
+  $("skipBtn").addEventListener("click", () => reveal(false));
+  $("replayBtn").addEventListener("click", animate);
+
+  // =====================================================================
+  //  QUIZ LOGIC
+  // =====================================================================
+  const HISTORY_KEY = "macroPractice.history.v1";
+  const FILTERS = [
+    { key: "all", label: "Everything" },
+    { key: "monetary", label: "Monetary policy" },
+    { key: "fiscal", label: "Fiscal policy" },
+    { key: "both", label: "Mixed (both)" }
+  ];
+  let quiz = null;
+
+  function buildFilters(active) {
+    $("filters").innerHTML = "";
+    FILTERS.forEach(f => {
+      const b = document.createElement("button");
+      b.className = "filter" + (f.key === active ? " active" : "");
+      b.textContent = f.label + ` (${f.key === "all" ? QUESTIONS.length : QUESTIONS.filter(q => q.topic === f.key).length})`;
+      b.addEventListener("click", () => startQuiz(f.key));
+      $("filters").appendChild(b);
+    });
+  }
+
+  function startQuiz(filter, onlyThese) {
+    buildFilters(filter);
+    const pool = onlyThese || QUESTIONS.filter(q => filter === "all" || q.topic === filter);
+    quiz = {
+      filter,
+      items: shuffle(pool).map(q => {
+        const order = shuffle(q.options.map((_, i) => i));
+        return { ...q, order, correctPos: order.indexOf(q.answer) };
+      }),
+      i: 0, score: 0, missed: []
+    };
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    const body = $("quizBody");
+    if (quiz.i >= quiz.items.length) return renderDone();
+    const item = quiz.items[quiz.i];
+    const tagName = { monetary: "Monetary", fiscal: "Fiscal", both: "Mixed" }[item.topic];
+    body.innerHTML = `
+      <div class="bar"><div style="width:${(quiz.i / quiz.items.length) * 100}%"></div></div>
+      <div class="qmeta"><span>Question ${quiz.i + 1} of ${quiz.items.length}</span><span>Score: ${quiz.score}</span></div>
+      <span class="tag ${item.topic}">${tagName}</span>
+      <div class="qtext"></div>
+      <div id="opts"></div>
+      <div id="after"></div>`;
+    body.querySelector(".qtext").textContent = item.q;
+    const opts = $("opts");
+    item.order.forEach((origIdx, pos) => {
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.textContent = item.options[origIdx];
+      b.addEventListener("click", () => answer(pos));
+      opts.appendChild(b);
+    });
+  }
+
+  function answer(pos) {
+    const item = quiz.items[quiz.i];
+    const buttons = [...document.querySelectorAll(".opt")];
+    buttons.forEach(b => (b.disabled = true));
+    buttons[item.correctPos].classList.add("right");
+    const right = pos === item.correctPos;
+    if (right) quiz.score++;
+    else { buttons[pos].classList.add("wrong"); quiz.missed.push(QUESTIONS.find(q => q.q === item.q)); }
+    const after = $("after");
+    after.innerHTML = `<div class="explain"><strong class="${right ? "ok" : "no"}">${right ? "Correct." : "Not quite."}</strong> <span></span></div>`;
+    after.querySelector(".explain span").textContent = item.why;
+    const next = document.createElement("button");
+    next.className = "primary";
+    next.textContent = quiz.i + 1 < quiz.items.length ? "Next question" : "See my score";
+    next.addEventListener("click", () => { quiz.i++; renderQuestion(); });
+    after.appendChild(next);
+    next.focus();
+  }
+
+  function renderDone() {
+    const total = quiz.items.length;
+    const pct = Math.round((quiz.score / total) * 100);
+    const label = FILTERS.find(f => f.key === quiz.filter).label;
+    const history = load(HISTORY_KEY) || [];
+    history.unshift({ date: new Date().toISOString(), topic: label, score: quiz.score, total });
+    save(HISTORY_KEY, history.slice(0, 50));
+    renderHistory();
+
+    const body = $("quizBody");
+    body.innerHTML = `
+      <div class="big">${quiz.score} / ${total}</div>
+      <p><strong>${pct}%</strong> on ${label}. ${pct >= 90 ? "Locked in." : pct >= 70 ? "Solid. Review the ones you missed." : "Keep going. Try the missed questions again, then use the Graph Lab for the ones that tripped you up."}</p>
+      <div class="actions" id="doneActions"></div>`;
+    const actions = $("doneActions");
+    const again = document.createElement("button");
+    again.className = "primary";
+    again.textContent = "Take it again";
+    again.addEventListener("click", () => startQuiz(quiz.filter));
+    actions.appendChild(again);
+    if (quiz.missed.length) {
+      const redo = document.createElement("button");
+      redo.className = "secondary";
+      redo.textContent = `Redo the ${quiz.missed.length} I missed`;
+      const missed = [...quiz.missed], f = quiz.filter;
+      redo.addEventListener("click", () => startQuiz(f, missed));
+      actions.appendChild(redo);
+    }
+  }
+
+  function renderHistory() {
+    const history = load(HISTORY_KEY) || [];
+    if (!history.length) { $("history").innerHTML = `<p class="hint">No quizzes finished yet.</p>`; return; }
+    $("history").innerHTML = `<table>
+      <tr><th>Date</th><th>Topic</th><th>Score</th></tr>
+      ${history.slice(0, 10).map(h => `<tr>
+        <td>${new Date(h.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })} ${new Date(h.date).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</td>
+        <td>${h.topic}</td>
+        <td>${h.score} / ${h.total} (${Math.round((h.score / h.total) * 100)}%)</td></tr>`).join("")}
+    </table>`;
+  }
+
+  // =====================================================================
+  //  START: links from the planner land on the matching topic
+  // =====================================================================
+  buildPicker();
+  renderHistory();
+  function openFromHash() {
+    const hash = location.hash.toLowerCase();
+    let startFilter = "all";
+    if (hash.includes("monetary") || hash.includes("money") || hash.includes("fed")) startFilter = "monetary";
+    else if (hash.includes("fiscal")) startFilter = "fiscal";
+    startQuiz(startFilter);
+    if (hash && hash !== "#") showTab("quiz");
+  }
+  openFromHash();
+  window.addEventListener("hashchange", openFromHash);
+</script>
+</body>
+</html>
